@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تفادي العوائق</title>
+<meta name="claude:search" content="لعبة تفادي العوائق للتلفون. يحرك اللاعب مربعاً أصفر باللمس ليتفادى الصخور الساقطة وتزيد السرعة مع الوقت. Arabic mobile dodge game.">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;--bg:#14213d;--fg:#fff;--p:#fca311;--o:#e5383b;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;padding:10px 16px;font-size:18px}
+main{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#m{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+button{font:700 22px system-ui;padding:12px 36px;border:0;border-radius:10px;background:var(--p);color:#14213d}
+</style>
+</head>
+<body>
+<header><span>النقاط: <b id="s">0</b></span><span>الأفضل: <b id="b">0</b></span></header>
+<main>
+<canvas id="c"></canvas>
+<div id="m"><h1 id="t">تفادي العوائق</h1><p>اسحب بإصبعك يمين ويسار</p><button id="go">ابدأ</button></div>
+</main>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),$=i=>document.getElementById(i);
+let W,H,px,rocks,score,on=false,last,wait,best=0,keys={};
+try{best=+localStorage.getItem('best')||0}catch(e){}
+$('b').textContent=best;
+const S=36;
+function size(){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',()=>{size();draw()});
+function move(v){px=Math.max(0,Math.min(W-S,v))}
+function touch(e){if(on)move(e.clientX-c.getBoundingClientRect().left-S/2)}
+c.addEventListener('pointerdown',touch);c.addEventListener('pointermove',touch);
+addEventListener('keydown',e=>keys[e.key]=1);addEventListener('keyup',e=>keys[e.key]=0);
+function draw(){
+ x.clearRect(0,0,W,H);
+ x.fillStyle='#e5383b';
+ (rocks||[]).forEach(r=>{x.beginPath();x.arc(r.x,r.y,r.r,0,7);x.fill()});
+ if(px!==undefined){x.fillStyle='#fca311';x.fillRect(px,H-S-20,S,S)}
+}
+function loop(t){
+ if(!on)return;
+ const dt=Math.min((t-last)/1000,.05);last=t;
+ score+=dt*10;$('s').textContent=score|0;
+ if(keys.ArrowLeft)move(px-400*dt);
+ if(keys.ArrowRight)move(px+400*dt);
+ wait-=dt;
+ if(wait<=0){const r=14+Math.random()*18;rocks.push({r,x:r+Math.random()*(W-2*r),y:-r});wait=Math.max(.25,.8-score/500)}
+ for(const r of rocks){
+  r.y+=(200+score*2)*dt;
+  const nx=Math.max(px,Math.min(r.x,px+S)),ny=Math.max(H-S-20,Math.min(r.y,H-20));
+  if(Math.hypot(r.x-nx,r.y-ny)<r.r)on=false;
+ }
+ rocks=rocks.filter(r=>r.y<H+r.r);
+ draw();
+ if(on)requestAnimationFrame(loop);else over();
+}
+function over(){
+ const n=score|0;
+ if(n>best){best=n;$('b').textContent=n;try{localStorage.setItem('best',n)}catch(e){}}
+ $('t').textContent='خسرت! نقاطك '+n;$('go').textContent='العب مرة ثانية';$('m').style.display='flex';
+}
+$('go').onclick=()=>{size();px=(W-S)/2;rocks=[];score=0;wait=.5;on=true;$('m').style.display='none';last=performance.now();requestAnimationFrame(loop)};
+size();
+</script>
+</body>
+</html>
